@@ -61,6 +61,7 @@ export function registerExotelVoicebotWs(httpServer) {
     let streamSid = null;
     let callId = null;
     let isProcessing = false;
+    let isEnding = false;
     let isBotSpeaking = false;
     let botSpeakingTimer = null;
     let idleTimer = null;
@@ -72,7 +73,7 @@ export function registerExotelVoicebotWs(httpServer) {
     let silenceFrames = 0;
     let bargeInFrames = 0;
 
-    const SPEECH_RMS_THRESHOLD = 280; // Avoids breathing/line-noise false triggers
+    const SPEECH_RMS_THRESHOLD = 210; // Catches quiet mobile mics while avoiding line noise
     const SPEECH_START_FRAMES = 4; // Require 80ms of speech before triggering
     const BARGE_IN_RMS_THRESHOLD = 2000; // High threshold so phone speaker echo never cuts off AI mid-sentence
     const BARGE_IN_FRAMES_REQUIRED = 10; // 200ms sustained loud speech to interrupt
@@ -181,7 +182,9 @@ export function registerExotelVoicebotWs(httpServer) {
         sendAudioFrames(ws, streamSid, replyPcm);
 
         if (turn.metadata?.shouldEndCall) {
+          isEnding = true;
           clearIdleTimer();
+          clearTimeout(botSpeakingTimer);
           const playbackMs = Math.ceil((replyPcm.length / 16000) * 1000) + 900;
           setTimeout(async () => {
             try {
@@ -255,7 +258,7 @@ export function registerExotelVoicebotWs(httpServer) {
           console.error('[Exotel WS] Start error:', err.message);
         }
       } else if (msg.event === 'media' && msg.media?.payload) {
-        if (isProcessing) return;
+        if (isProcessing || isEnding) return;
         const pcm = Buffer.from(msg.media.payload, 'base64');
         const rms = computeRms(pcm);
 
