@@ -11,7 +11,7 @@ This project is ready for **single-service production deployment** (Express serv
 - **Root Directory:** `ai-calling-agent`
 - **Build Command:**
   ```bash
-  npm --prefix frontend install && npm --prefix frontend run build && npm --prefix backend install
+  npm --prefix frontend install --include=dev && npm --prefix frontend run build && npm --prefix backend install
   ```
 - **Start Command:**
   ```bash
