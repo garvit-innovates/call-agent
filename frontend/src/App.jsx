@@ -354,28 +354,30 @@ export default function App() {
       const { assistantMessage, metadata } = res.data.data;
       setMessages((prev) => [...prev, assistantMessage]);
 
-      // Generate ElevenLabs TTS audio
-      setAiActivity('generating_speech');
-      try {
-        const ttsRes = await axios.post(
-          '/api/conversations/speak',
-          { text: assistantMessage.text, callId: activeCallId },
-          { responseType: 'blob', timeout: 25000 }
-        );
-        const audioUrl = URL.createObjectURL(ttsRes.data);
-        await playAudioFromUrl(audioUrl);
-        URL.revokeObjectURL(audioUrl);
-      } catch (ttsErr) {
-        let ttsMsg = 'ElevenLabs voice generation unavailable.';
-        if (ttsErr.response?.data instanceof Blob) {
-          try {
-            const parsed = JSON.parse(await ttsErr.response.data.text());
-            ttsMsg = parsed?.error?.message || ttsMsg;
-          } catch {
-            // ignore
+      // Generate ElevenLabs TTS audio on laptop only in Browser Voice (Mock) mode
+      if (callMode === 'mock') {
+        setAiActivity('generating_speech');
+        try {
+          const ttsRes = await axios.post(
+            '/api/conversations/speak',
+            { text: assistantMessage.text, callId: activeCallId },
+            { responseType: 'blob', timeout: 25000 }
+          );
+          const audioUrl = URL.createObjectURL(ttsRes.data);
+          await playAudioFromUrl(audioUrl);
+          URL.revokeObjectURL(audioUrl);
+        } catch (ttsErr) {
+          let ttsMsg = 'ElevenLabs voice generation unavailable.';
+          if (ttsErr.response?.data instanceof Blob) {
+            try {
+              const parsed = JSON.parse(await ttsErr.response.data.text());
+              ttsMsg = parsed?.error?.message || ttsMsg;
+            } catch {
+              // ignore
+            }
           }
+          setLiveNotice(ttsMsg);
         }
-        setLiveNotice(ttsMsg);
       }
 
       if (metadata?.shouldEndCall) {
